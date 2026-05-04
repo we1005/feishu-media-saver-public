@@ -16,7 +16,7 @@ sys.path.insert(0, str(REPO_ROOT / "XHS-Downloader-master"))  # XHS
 # ── 虚拟飞书凭据（下载测试不需要真实凭据）────────────────────────
 os.environ.setdefault("FEISHU_APP_ID",     "cli_test")
 os.environ.setdefault("FEISHU_APP_SECRET", "test_secret")
-os.environ.setdefault("DOWNLOAD_ROOT",     "/tmp/feishu-bot-test")
+os.environ.setdefault("DOWNLOAD_ROOT",     "tmp")
 
 # ── 导入 bot 模块 ─────────────────────────────────────────────────
 from bot.config import load as load_settings          # noqa: E402
@@ -46,6 +46,8 @@ CASES = [
      "http://xhslink.com/o/LPcTwMilBP  【小红书】里有精彩内容，快去瞧瞧！"),
     ("微博",
      "[微博正文 - 微博](https://weibo.com/6163077792/5290960627960336)"),
+    ("Bilibili 视频",
+     "【听说同济大学官网是专门放爬虫佬的？今天5分钟解密同济大学！本视频仅供学习参考-哔哩哔哩】 https://b23.tv/9berHRT"),
 ]
 
 

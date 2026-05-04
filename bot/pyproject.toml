@@ -6,8 +6,25 @@ requires-python = ">=3.11"
 dependencies = [
     "lark-oapi>=1.4.0",
     "python-dotenv>=1.0.0",
-    "httpx>=0.27.0",
+    "httpx[http2,socks]>=0.27.0",
     "playwright>=1.45.0",
+    # XHS-Downloader runtime deps (imported by source.application.app)
+    "aiofiles>=25.1.0",
+    "aiosqlite>=0.22.1",
+    "click>=8.3.1",
+    "curl-cffi>=0.15.0",
+    "emoji>=2.15.0",
+    "fastapi>=0.128.5",
+    "fastmcp>=2.14.5",
+    "lxml>=6.1.0",
+    "pyperclip>=1.11.0",
+    "pyyaml>=6.0.3",
+    "requests>=2.33.1",
+    "textual>=7.5.0",
+    "uvicorn>=0.40.0",
+    "websockets>=16.0",
+    # Douyin a_bogus 签名（来自 Douyin_TikTok_Download_API/crawlers/douyin/web/abogus.py）
+    "gmssl>=3.2.2",
 ]
 
 [build-system]

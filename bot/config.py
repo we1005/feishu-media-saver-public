@@ -33,10 +33,14 @@ class Settings:
     log_level: str
     xhs_backend: str  # "xhs_downloader" or "mediacrawler"
     dy_backend: str   # "dy_downloader" or "mediacrawler"
+    bili_backend: str  # "yutto" or "mediacrawler"
+    mediacrawler_fallback: bool  # 主后端 (xhs/dy/wb/bili) 失败时自动重试 MediaCrawler
 
 
 def load() -> Settings:
-    download_root = Path(os.getenv("DOWNLOAD_ROOT", "/tmp/feishu-bot")).expanduser()
+    download_root = Path(os.getenv("DOWNLOAD_ROOT", "tmp")).expanduser()
+    if not download_root.is_absolute():
+        download_root = REPO_ROOT / download_root
     download_root.mkdir(parents=True, exist_ok=True)
     return Settings(
         app_id=_require("FEISHU_APP_ID"),
@@ -53,6 +57,10 @@ def load() -> Settings:
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         xhs_backend=os.getenv("XHS_BACKEND", "xhs_downloader"),
         dy_backend=os.getenv("DY_BACKEND", "dy_downloader"),
+        bili_backend=os.getenv("BILI_BACKEND", "yutto"),
+        # 默认 false：MediaCrawler 在 headless cookie-login 模式下基本跑不通（详见
+        # 只有cookie为什么不行-a_bogus.md），需要用户启用 CDP Chrome 才有意义。
+        mediacrawler_fallback=os.getenv("MEDIACRAWLER_FALLBACK", "false").lower() in {"1", "true", "yes", "on"},
     )
 
 

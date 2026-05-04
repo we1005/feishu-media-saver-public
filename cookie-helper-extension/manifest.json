@@ -1,17 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Feishu Bot Cookie Helper",
-  "version": "1.0",
+  "version": "1.2",
   "description": "一键复制各平台 Cookie，用于飞书媒体 Bot",
   "permissions": ["cookies"],
   "host_permissions": [
     "*://*.xiaohongshu.com/*",
     "*://*.douyin.com/*",
-    "*://*.weibo.com/*",
+    "*://*.weibo.cn/*",
     "*://*.bilibili.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Cookie Helper"
-  }
+  },
+  "version_name": "1.2 — wb only m.weibo.cn (drop weibo.com)"
 }

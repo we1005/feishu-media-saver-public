@@ -62,12 +62,52 @@ def _looks_like_account_blocked(output: str) -> bool:
 async def crawl(platform: str, url: str, settings: Settings) -> tuple[Path, list[Path]]:
     """Download media from a single URL. Returns (job_dir, downloaded_files)."""
     if platform == "wb":
-        return await _crawl_weibo(url, settings)
+        return await _try_with_fallback(_crawl_weibo, "wb", url, settings)
     if platform == "xhs" and settings.xhs_backend == "xhs_downloader":
-        return await _crawl_xhs_downloader(url, settings)
+        return await _try_with_fallback(_crawl_xhs_downloader, "xhs", url, settings)
     if platform == "dy" and settings.dy_backend == "dy_downloader":
-        return await _crawl_dy_downloader(url, settings)
+        return await _try_with_fallback(_crawl_dy_downloader, "dy", url, settings)
+    if platform == "bili" and settings.bili_backend == "yutto":
+        return await _try_with_fallback(_crawl_yutto, "bili", url, settings)
     return await _crawl_mediacrawler(platform, url, settings)
+
+
+async def _try_with_fallback(
+    primary_fn,
+    platform: str,
+    url: str,
+    settings: Settings,
+) -> tuple[Path, list[Path]]:
+    """Run a primary backend; on CrawlError fall back to MediaCrawler subprocess.
+
+    LoginRequiredError is NOT caught — cookie problems are usually shared between
+    backends (cookie_store reads the same files), so retrying via MediaCrawler
+    would just hit the same error and waste a Playwright launch.
+    """
+    try:
+        return await primary_fn(url, settings)
+    except LoginRequiredError:
+        raise
+    except CrawlError as primary_err:
+        if not settings.mediacrawler_fallback:
+            raise
+        if not MEDIACRAWLER_DIR.exists():
+            log.warning(
+                "primary %s failed (%s); MediaCrawler fallback unavailable: dir missing %s",
+                platform, primary_err, MEDIACRAWLER_DIR,
+            )
+            raise
+        log.warning(
+            "primary %s backend failed: %s — falling back to MediaCrawler", platform, primary_err,
+        )
+        try:
+            return await _crawl_mediacrawler(platform, url, settings)
+        except (CrawlError, LoginRequiredError) as fallback_err:
+            # Surface both errors so the user can see what each path tried.
+            raise CrawlError(
+                f"主后端 ({platform}) 失败: {primary_err}\n"
+                f"MediaCrawler 兜底也失败: {fallback_err}"
+            ) from fallback_err
 
 
 async def _crawl_weibo(url: str, settings: Settings) -> tuple[Path, list[Path]]:
@@ -120,6 +160,23 @@ async def _crawl_dy_downloader(url: str, settings: Settings) -> tuple[Path, list
         raise
     except Exception as e:
         raise CrawlError(f"抖音下载失败: {e}") from e
+    return job_dir, files
+
+
+async def _crawl_yutto(url: str, settings: Settings) -> tuple[Path, list[Path]]:
+    """Use yutto subprocess (pure HTTP wbi-signed, no browser) for Bilibili."""
+    from . import bili_downloader
+
+    cookies = cookie_store.load("bili") or settings.cookies.get("bili", "")
+    job_id = uuid.uuid4().hex[:12]
+    job_dir = settings.download_root / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        files = await bili_downloader.download(url, cookies, job_dir)
+    except LoginRequiredError:
+        raise
+    except Exception as e:
+        raise CrawlError(f"Bilibili 下载失败: {e}") from e
     return job_dir, files
 
 

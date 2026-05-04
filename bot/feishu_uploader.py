@@ -62,6 +62,9 @@ class FeishuUploader:
     async def dispatch(self, message_id: str, path: Path) -> UploadResult:
         size = path.stat().st_size
         ext = path.suffix.lower()
+        # Live photo clip mp4 (filename pattern: <id>_clip<NN>.mp4) — distinguish in summary.
+        is_live_clip = ext == ".mp4" and "_clip" in path.stem
+        kind_label = "live-clip" if is_live_clip else ("video" if ext in VIDEO_EXTS else "image" if ext in IMAGE_EXTS else "file")
 
         # When Drive is configured, always archive there regardless of size.
         if not self.drive_folder_token:
@@ -71,11 +74,13 @@ class FeishuUploader:
                 return UploadResult(f"image {path.name} ({_human(size)})")
 
             if size <= CHAT_FILE_LIMIT:
+                # Live clip and any mp4/mov go through im.v1.file with file_type=mp4 so
+                # Feishu renders them as inline media (msg_type=media).
                 file_type = "mp4" if ext == ".mp4" else "stream"
                 key = await asyncio.to_thread(self._upload_chat_file, path, file_type)
                 if ext in VIDEO_EXTS:
                     await asyncio.to_thread(self._reply, message_id, "media", {"file_key": key})
-                    return UploadResult(f"video {path.name} ({_human(size)})")
+                    return UploadResult(f"{kind_label} {path.name} ({_human(size)})")
                 await asyncio.to_thread(self._reply, message_id, "file", {"file_key": key})
                 return UploadResult(f"file {path.name} ({_human(size)})")
 
@@ -88,11 +93,12 @@ class FeishuUploader:
             return UploadResult(f"skipped {path.name}: too large, no drive folder")
 
         url = await asyncio.to_thread(self._upload_to_drive, path)
+        prefix = "🎬 实况" if is_live_clip else "📦"
         await asyncio.to_thread(
             self._reply, message_id, "text",
-            {"text": f"📦 {path.name} ({_human(size)}) 已转存到云空间：\n{url}"},
+            {"text": f"{prefix} {path.name} ({_human(size)}) 已转存到云空间：\n{url}"},
         )
-        return UploadResult(f"drive {path.name} ({_human(size)}) → {url}")
+        return UploadResult(f"drive[{kind_label}] {path.name} ({_human(size)}) → {url}")
 
     async def reply_text(self, message_id: str, text: str) -> None:
         await asyncio.to_thread(self._reply, message_id, "text", {"text": text})
