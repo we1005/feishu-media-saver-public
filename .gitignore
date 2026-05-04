@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Local credentials
+bot/.env
+
+# Runtime auth tokens & cookies (re-generated at runtime)
+bot/auth/
+
+# Temp downloads
+/tmp/
+
+# Third-party vendored projects (clone separately)
+MediaCrawler-main/
+XHS-Downloader-master/
+Douyin_TikTok_Download_API-4.1.2/
+weibo-crawler-master/

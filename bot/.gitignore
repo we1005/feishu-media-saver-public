@@ -1,0 +1,6 @@
+# Login state — never commit
+auth/
+*.log
+.venv/
+__pycache__/
+*.pyc

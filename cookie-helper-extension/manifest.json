@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Feishu Bot Cookie Helper",
+  "version": "1.0",
+  "description": "一键复制各平台 Cookie，用于飞书媒体 Bot",
+  "permissions": ["cookies"],
+  "host_permissions": [
+    "*://*.xiaohongshu.com/*",
+    "*://*.douyin.com/*",
+    "*://*.weibo.com/*",
+    "*://*.bilibili.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Cookie Helper"
+  }
+}
